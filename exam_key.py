@@ -16,10 +16,10 @@ is named <Exam>_Exam_Solution_Key_with_Feedback.pdf; otherwise it is the plain
 <Exam>_Exam_Solution_Key.pdf. With --blank, the script writes the exam as
 students saw it (<Exam>_Exam.pdf): every question and option, nothing marked.
 
-    ./exam_key.py Midterm            # the midterm's solution key
-    ./exam_key.py Midterm --blank    # the blank midterm
-    ./exam_key.py --all              # the key and the blank exam for every exam in course.json
-    ./exam_key.py Final --tex        # also keeps the LaTeX source (FinalExamKey.tex) beside this script
+    exam_key.py Midterm            # the midterm's solution key
+    exam_key.py Midterm --blank    # the blank midterm
+    exam_key.py --all              # the key and the blank exam for every exam in course.json
+    exam_key.py Final --tex        # also keeps the LaTeX source (FinalExamKey.tex) in the settings folder
 
 Layout:
   - fill-in-the-blank: each blank is replaced, in the question, by its number and
@@ -40,8 +40,8 @@ variables, answer formula, tolerance, and example variants; and questions a
 group draws from a question bank, which the API cannot list, are gathered from
 the students' attempts (see abet_canvas.classic_quiz).
 
-Images are taken from this folder when a file of the same name is here and
-are otherwise downloaded from Canvas.
+Images are taken from the course's settings folder when a file of the same
+name is there and are otherwise downloaded from Canvas.
 """
 import datetime
 import html
@@ -53,8 +53,9 @@ import sys
 import tempfile
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 import abet_canvas as canvas  # noqa: E402
+
+HERE = canvas.SETTINGS   # the course's settings folder: local images, and where --tex writes
 
 TERM = canvas.TERM
 # Set by render() for the document being made.
@@ -730,7 +731,7 @@ def main():
     elif len(names) == 1 and names[0] in canvas.exams():
         build(names[0], '--blank' in sys.argv)
     else:
-        raise SystemExit(f'usage: ./exam_key.py <exam> [--blank] [--tex], or ./exam_key.py --all; '
+        raise SystemExit(f'usage: exam_key.py <exam> [--blank] [--tex] [--course DIR], or exam_key.py --all; '
                          f'exams in course.json: {", ".join(canvas.exams())}')
 
 

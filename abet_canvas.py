@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Read-only Canvas API helpers and settings for the ABET course-folder scripts.
 
-Settings come from two files beside this one: course.json (the course,
-instructor, Canvas site, and exam format, which stay the same from term to
-term, including the assignments to use, named by pattern) and term.json (the
-term, and optionally the Canvas course ID or other settings to override for
-that term). The course and the assignments are found by name when a script
-first needs them; anything given as a numeric ID is used as is. A name that
-matches nothing, or more than it should, stops the run with a list of what it
-found. Run this file directly to see what the settings resolve to.
+Each course has its own settings folder holding two files: course.json (the
+course, instructor, Canvas site, and exam format, which stay the same from
+term to term, including the assignments to use, named by pattern) and
+term.json (the term, and optionally the Canvas course ID or other settings to
+override for that term). Every script uses the settings folder named by
+--course DIR, or else the current folder; switching courses means running
+from (or naming) another folder. examples/IEE475 is a complete example.
+
+The course and the assignments are found by name when a script first needs
+them; anything given as a numeric ID is used as is. A name that matches
+nothing, or more than it should, stops the run with a list of what it found.
+Run this file directly to see what the settings resolve to.
 
 The Canvas API token is read from the CANVAS_API_TOKEN environment variable
 or, failing that, from the token_file named in course.json.
@@ -17,26 +21,56 @@ import html
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-COURSE_CFG = json.load(open(os.path.join(HERE, 'course.json')))
-TERM_CFG = json.load(open(os.path.join(HERE, 'term.json')))
+TOOL = os.path.dirname(os.path.abspath(__file__))     # where the scripts are
+
+
+def _settings_folder():
+    """The folder named by --course (taken out of sys.argv), or else the current folder."""
+    folder = None
+    for i, arg in enumerate(sys.argv[1:], 1):
+        if arg == '--course' and i + 1 < len(sys.argv):
+            folder = sys.argv[i + 1]
+            del sys.argv[i:i + 2]
+            break
+        if arg.startswith('--course='):
+            folder = arg.split('=', 1)[1]
+            del sys.argv[i]
+            break
+    folder = os.path.abspath(os.path.expanduser(folder or os.getcwd()))
+    if os.path.isfile(folder):        # a course.json named directly
+        folder = os.path.dirname(folder)
+    if not os.path.isfile(os.path.join(folder, 'course.json')):
+        raise SystemExit(
+            f'No course settings in {folder} (there is no course.json).\n'
+            'Run the scripts from a course\'s settings folder, or name one with --course DIR. To make one '
+            f'for a new course, copy the example and edit it:\n  cp -R {os.path.join(TOOL, "examples", "IEE475")} '
+            '<new folder>')
+    return folder
+
+
+SETTINGS = _settings_folder()                          # this course's settings folder
+COURSE_CFG = json.load(open(os.path.join(SETTINGS, 'course.json')))
+_term_file = os.path.join(SETTINGS, 'term.json')
+TERM_CFG = json.load(open(_term_file)) if os.path.isfile(_term_file) else {}
 
 HOST = COURSE_CFG['canvas'].rstrip('/')
 LABEL = COURSE_CFG['course_label']             # e.g. "IEE 475"
 TITLE = COURSE_CFG['course_title']
 INSTRUCTOR = COURSE_CFG['instructor']
-TERM = TERM_CFG['term']                        # e.g. "Fall 2026"
+TERM = TERM_CFG.get('term') or ''              # e.g. "Fall 2026"
 TERMTAG = TERM.replace(' ', '')                # e.g. "Fall2026"
 YEAR = (re.findall(r'\d{4}', TERM) or [''])[0]
 
-ROOT = os.path.expanduser(os.environ.get('ABET_ROOT') or COURSE_CFG['root'])   # ABET_ROOT overrides, e.g. for a test run
+# ABET_ROOT overrides root, e.g. for a test run; a relative root is relative to the settings folder.
+ROOT = os.path.join(SETTINGS, os.path.expanduser(os.environ.get('ABET_ROOT') or COURSE_CFG['root']))
 FOLDER = COURSE_CFG['folder'].format(termtag=TERMTAG)
 PACKET = os.path.join(ROOT, FOLDER)            # the course folder that gets zipped
-WORK = os.path.join(ROOT, 'work')              # caches with student data (New Quizzes reports, picks)
+WORK = os.path.join(ROOT, 'work', FOLDER)      # caches with student data (New Quizzes reports, picks)
 
 TOKEN = (os.environ.get('CANVAS_API_TOKEN')
          or open(os.path.expanduser(COURSE_CFG.get('token_file', '~/.config/canvas/token'))).read().strip())
@@ -204,7 +238,7 @@ def _norm(text):
 
 
 _course_id = None
-UPDATE_HINT = f'./update_term_ids.py --term "{TERM}" --write'
+UPDATE_HINT = f'update_term_ids.py --term "{TERM}" --write'
 
 
 def course_id():
@@ -216,6 +250,9 @@ def course_id():
     term (for example both "Fall" and "2026"). It must find exactly one."""
     global _course_id
     if _course_id is None:
+        if not TERM:
+            raise SystemExit(f'No term is set: {_term_file} is missing or has no "term". Set it with, for example:'
+                             '\n  update_term_ids.py --term "Fall 2026" --write')
         recorded = TERM_CFG.get('ids_for_term')
         if recorded is not None and _norm(recorded) != _norm(TERM):
             raise SystemExit(f'term.json is for "{TERM}", but its course and assignment IDs were recorded for '
@@ -231,7 +268,7 @@ def course_id():
                     raise SystemExit(
                         f'term.json is for "{TERM}", but its course_id {_course_id} is "{c.get("name")}" '
                         f'[{(c.get("term") or {}).get("name")}], which does not look like that term. If it is '
-                        f'the right course anyway, confirm it with:\n  ./update_term_ids.py --term "{TERM}" '
+                        f'the right course anyway, confirm it with:\n  update_term_ids.py --term "{TERM}" '
                         f'--course-id {_course_id} --write\nOtherwise find this term\'s IDs with:\n  {UPDATE_HINT}')
         else:
             courses = get(f'{HOST}/api/v1/courses', 'enrollment_type=teacher&include[]=term&per_page=100'
@@ -297,7 +334,7 @@ def find_one(spec, what, quiz=False):
         if spec not in {a['id'] for a in assignments()}:
             raise SystemExit(f'{what}: assignment ID {spec} is not in this term\'s course ({course_id()}, '
                              f'"{TERM}"); it may be from another term. Find this term\'s IDs with:\n  '
-                             f'./update_term_ids.py --term "{TERM}" --write\nor give a name pattern in '
+                             f'update_term_ids.py --term "{TERM}" --write\nor give a name pattern in '
                              'course.json instead of the ID.')
         return spec
     found = _matches(spec, quiz)
@@ -320,12 +357,11 @@ def find_many(spec, what):
     return [a['id'] for a in sorted(found, key=lambda a: (a.get('position') or 0, a['id']))]
 
 
-def lab_assignments():
-    return find_many(ASSIGN_CFG.get('labs', []), 'labs')
-
-
-def project_assignments():
-    return find_many(ASSIGN_CFG.get('project', []), 'project')
+def export_folders():
+    """{folder under Assessments/: [assignment IDs]}, from "export" in the settings: each folder's
+    pattern takes every published, graded assignment that matches (or give a list of IDs)."""
+    return {folder: find_many(spec, f'export to "{folder}"') for folder, spec in ASSIGN_CFG.get('export', {}).items()
+            if not folder.startswith('_')}
 
 
 def sample_items():
@@ -350,14 +386,13 @@ def strip_tags(s):
 
 if __name__ == '__main__':
     c = get(f'{HOST}/api/v1/courses/{course_id()}', 'include[]=term')
-    print(f'{LABEL} {TITLE}, {TERM}: Canvas course {c["id"]} "{c["name"]}"; packet folder {PACKET}\n')
+    print(f'{LABEL} {TITLE}, {TERM}: Canvas course {c["id"]} "{c["name"]}"\nSettings: {SETTINGS}\n'
+          f'Folder: {PACKET}\n')
     names = {a['id']: a['name'] for a in assignments()}
-    print('Labs:')
-    for i in lab_assignments():
-        print(f'  {i}  {names.get(i)}')
-    print('Project:')
-    for i in project_assignments():
-        print(f'  {i}  {names.get(i)}')
+    for folder, ids in export_folders().items():
+        print(f'Assessments/{folder}:')
+        for i in ids:
+            print(f'  {i}  {names.get(i)}')
     print('Samples:')
     for label, i, group, rule in sample_items():
         print(f'  {label:38} {i}  {names.get(i)}  ({"group, " if group else ""}{rule})')

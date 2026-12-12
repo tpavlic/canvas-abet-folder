@@ -57,12 +57,30 @@ has expired or was deleted; make a new one the same way.
 If you would rather not keep the token in a file, set it for one Terminal
 session instead: `export CANVAS_API_TOKEN='...'`.
 
-## 3. Copy the folder and describe your course
+## 3. Get the scripts and make a settings folder for your course
 
 Get your own copy of the scripts: clone
 <https://github.com/tpavlic/canvas-abet-folder> (or use its **Code >
-Download ZIP** button), or copy the folder a colleague gave you. Then edit
-two files.
+Download ZIP** button), or copy the folder a colleague gave you. So that
+Terminal finds the scripts from any folder, add that folder to your `PATH`;
+for example, if the scripts are in `~/canvas-abet-folder`:
+
+```sh
+echo 'export PATH="$HOME/canvas-abet-folder:$PATH"' >> ~/.zshrc
+```
+
+and open a new Terminal window. (Otherwise, type each script's full path,
+such as `~/canvas-abet-folder/build_folder.py`.)
+
+Each course you teach gets a settings folder of its own, kept wherever you
+like, for example with that course's other files. Make one from the example:
+
+```sh
+cp -R ~/canvas-abet-folder/examples/IEE475 ~/Teaching/IEE380-abet
+```
+
+Then, in the new folder, delete `IEE475_ABET_Syllabus.tex` (or keep it as a
+model for your own ABET syllabus) and edit two files.
 
 **`term.json`**: replace everything in it with just the term, written the way
 it appears in your Canvas course's name or term (both words must appear there):
@@ -79,9 +97,11 @@ it appears in your Canvas course's name or term (both words must appear there):
   also how your course is found in Canvas, so it must appear in the course's
   name or code there (spaces are ignored).
 - `instructor`: your name as it should appear on exam keys.
-- `folder`: the name of the folder to build, for example
+- `folder`: the name of the folder to build (and of its zip), for example
   `"IEE380_JaneD_{termtag}"`, where `{termtag}` becomes `Fall2026`. Follow
-  the naming your coordinators asked for.
+  the naming your coordinators asked for. `root` is where it is built
+  (default `~/Desktop/ABET`); folders for different courses go side by side
+  there.
 - `exam_format`: a sentence describing your exams, the names of the stages (if
   your exams have two stages), and `admin_titles`, words that appear in the
   titles of exam questions to leave out of student samples (attendance,
@@ -90,11 +110,16 @@ it appears in your Canvas course's name or term (both words must appear there):
   assessments, other than your exams: `name` is a pattern for their titles
   (IEE 475's is `"^ICA"`, for titles that begin with "ICA"), `skip` lists
   words that exclude a quiz (such as `PRACTICE`), `folder` is where they go
-  under `Assessments/`, and `kind` is what to call them. If you have none,
-  remove `name`.
+  under `Assessments/` (for example `"Quizzes"`), and `kind` is what to
+  call them. If you have none, remove `name`.
 - `assignments`: which of your assignments to use, by name:
-  - `labs` and `project`: a pattern; every published, graded assignment whose
-    name matches is exported with its instructions and rubric.
+  - `export`: the folders under `Assessments/` to export assignments into,
+    each with a pattern; every published, graded assignment whose name
+    matches goes into that folder with its instructions and rubric. IEE
+    475's are `"Labs": "^Lab \\d+ Report"` and
+    `"Final Project": "^Final Project:"`; yours might be, for example,
+    `"Projects": "^Project"` and `"Design Reports": "^Design Report"`.
+    Use `{}` for none.
   - `samples`: one entry per assignment to take High, Medium, and Low samples
     from, with a `label` (the folder name) and a `name` pattern matching
     exactly one assignment. Add `"rule": "extremes"` where nearly everyone
@@ -114,9 +139,12 @@ pattern, you may give the assignment's number from its Canvas address
 
 ## 4. Check what the settings find
 
+Every script uses the settings folder you run it from, or the one named with
+`--course`. In your course's settings folder:
+
 ```sh
-cd canvas-abet-folder      # or wherever your copy is
-./update_term_ids.py
+cd ~/Teaching/IEE380-abet
+update_term_ids.py
 ```
 
 This prints your Canvas course and every assignment each setting matched. If
@@ -127,10 +155,10 @@ its Canvas name does not contain the term), it lists your courses; add
 Canvas address. When the list is right, save it:
 
 ```sh
-./update_term_ids.py --write
+update_term_ids.py --write
 ```
 
-Each new term, run `./update_term_ids.py --term "Spring 2027" --write` instead
+Each new term, run `update_term_ids.py --term "Spring 2027" --write` instead
 of editing `term.json` by hand. If the term changes without rerunning it, every
 script stops and says so, rather than quietly using last term's course.
 
@@ -141,38 +169,85 @@ For a first try, write everything to a scratch folder instead of the default
 
 ```sh
 export ABET_ROOT=~/Desktop/ABET-test
-./build_folder.py
+build_folder.py
 ```
 
-This runs every step in order: the lab and project instructions with rubrics,
+This runs every step in order: the assignments with their rubrics,
 the quizzes with answers and feedback, the blank exams and solution keys, the
 High, Medium, and Low samples, and the exam samples. If a step fails, fix
-it and continue with `./build_folder.py --from <step>`; `./build_folder.py
+it and continue with `build_folder.py --from <step>`; `build_folder.py
 --list` lists the steps, and each one is also a script you can run on its
 own. The samples step downloads every sample through Canvas's document
 viewer, including any marks made in SpeedGrader, so it takes several minutes,
 and more for video submissions.
 
 Then add by hand what Canvas cannot provide: the two-page ABET syllabus (in
-the format your coordinators ask for; `IEE475_ABET_Syllabus.tex` in the
-GitHub repository is an example to adapt, and its educational objectives
+the format your coordinators ask for; IEE 475's
+`examples/IEE475/IEE475_ABET_Syllabus.tex` is an example to adapt, and its educational objectives
 repeat the course syllabus's learning outcomes word for word, since reviewers
 read both), your full course syllabus, your homework handouts and solutions,
 any slide decks, your resume, and a short `README.txt` at the top of the
-folder explaining what is where.
-Then make the zip with `./build_folder.py --only zip`, which first checks that
+folder explaining what is where. Then make the zip with
+`build_folder.py --only zip`, which first checks that
 the syllabus, the resume, and `README.txt` are there.
 
-## 6. Student privacy
+## 6. Several courses: switching from one to another
+
+Every course gets its own settings folder, made the same way as in step 3,
+and the scripts are shared. Suppose you teach IEE 380 and IEE 475 this term:
+
+```text
+~/Teaching/IEE380-abet/     course.json, term.json   (IEE 380's settings)
+~/Teaching/IEE475-abet/     course.json, term.json   (IEE 475's settings)
+~/canvas-abet-folder/       the scripts (on your PATH)
+```
+
+Give each course its own `folder` name in its `course.json` (for example
+`"IEE380_JaneD_{termtag}"` and `"IEE475_JaneD_{termtag}"`), so that their
+folders and zips sit side by side in `~/Desktop/ABET/` without overwriting
+each other.
+
+To work on a course, either go to its settings folder and run the scripts
+there, or stay where you are and name the folder with `--course`:
+
+```sh
+cd ~/Teaching/IEE380-abet
+update_term_ids.py --term "Fall 2026" --write
+build_folder.py
+
+build_folder.py --course ~/Teaching/IEE475-abet          # from anywhere
+exam_key.py Midterm --course ~/Teaching/IEE475-abet      # works for every script
+```
+
+`build_folder.py` and `update_term_ids.py` start by naming the course, the
+term, and the settings folder they are using, so you can tell at a glance
+which course you are building. A
+script run in a folder without a `course.json` (and with no `--course`) stops
+and says so rather than guess. Each new term, run `update_term_ids.py --term
+"<new term>" --write` once in each course's settings folder.
+
+If you switch often, a shell alias per course saves typing; for example, in
+`~/.zshrc`:
+
+```sh
+alias abet380='build_folder.py --course ~/Teaching/IEE380-abet'
+```
+
+Then `abet380`, `abet380 --only keys`, and so on build IEE 380's folder.
+
+## 7. Student privacy
 
 The folder and zip contain student names, grades, and work. Store and share
 them only as your program directs. The scripts also keep caches with every
 student's exam responses in `work/` beside the folder (for example
-`~/Desktop/ABET/work/`); delete that folder when you are done. Do not copy
+`~/Desktop/ABET/work/IEE380_JaneD_Fall2026/`); delete it when you are done. Do not copy
 either into a shared drive or a code repository other than as your
 coordinators instruct.
 
-## 7. If something goes wrong
+## 8. If something goes wrong
+
+- **"No course settings in ..."**: run the script in your course's settings
+  folder, or add `--course <folder>` (step 4).
 
 - **HTTP 401**: the token expired, was deleted, or the token file has extra
   text in it. Make a new token (step 2).
@@ -187,7 +262,8 @@ coordinators instruct.
   given are then listed.
 - **`lualatex failed`** from `exam_key.py`: check that MacTeX is installed and
   that `lualatex` and `pandoc` run in Terminal. A formula Canvas accepted but
-  LaTeX does not is also possible; run `./exam_key.py <exam> --tex` to keep the
-  LaTeX source and look at the end of the error.
+  LaTeX does not is also possible; run `exam_key.py <exam> --tex` to keep the
+  LaTeX source (it is saved in the settings folder) and look at the end of
+  the error.
 - Anything else: the error names the step and the assignment; `README.md`
   explains each script in more detail.

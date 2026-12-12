@@ -30,7 +30,6 @@ import abet_canvas as canvas
 import html2pdf
 
 OUT = os.path.join(canvas.PACKET, 'Student Sample Work')
-HERE = os.path.dirname(os.path.abspath(__file__))
 VIDEO = ('.mp4', '.mov', '.m4v', '.webm')
 SHEET = ('.xls', '.xlsx', '.csv')
 MAX_SHEET_PAGES = 10   # a longer spreadsheet rendering is replaced by the original workbook
@@ -82,7 +81,7 @@ def docviewer_pdf(preview_url, out):
     Returns the number of SpeedGrader annotations on it."""
     cj = http.cookiejar.CookieJar()
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    r = op.open(urllib.request.Request('https://canvas.asu.edu' + preview_url, headers=canvas.HDR), timeout=120)
+    r = op.open(urllib.request.Request(canvas.HOST + preview_url, headers=canvas.HDR), timeout=120)
     base = r.geturl().split('/view')[0]
     r.read()
     ann = json.load(op.open(base + '/annotations', timeout=60)).get('data', [])

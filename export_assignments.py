@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Export Canvas assignment instructions (and rubrics) to PDF for Assessments/."""
+"""Export Canvas assignments (instructions and rubrics) to PDF, in folders under Assessments/.
+
+Which assignments, and the folder each goes in, come from "export" under
+"assignments" in course.json: for each folder, a name pattern (every
+published, graded assignment that matches) or a list of assignment IDs.
+"""
 import html
 import os
 import re
@@ -50,8 +55,14 @@ def export(aid, folder):
     print('wrote', out)
 
 
+def main():
+    folders = canvas.export_folders()
+    if not folders:
+        print('No "export" under "assignments" in course.json, so no assignments are exported.')
+    for folder, ids in folders.items():
+        for aid in ids:
+            export(aid, os.path.join(OUTROOT, folder))
+
+
 if __name__ == '__main__':
-    for aid in canvas.lab_assignments():
-        export(aid, os.path.join(OUTROOT, 'Labs'))
-    for aid in canvas.project_assignments():
-        export(aid, os.path.join(OUTROOT, 'Final Project'))
+    main()

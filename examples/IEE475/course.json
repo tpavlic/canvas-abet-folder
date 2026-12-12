@@ -1,5 +1,5 @@
 {
-  "_comment": "Settings for this course that stay the same from term to term. Per-term IDs are in term.json. See README.md.",
+  "_comment": "IEE 475's settings, as an example: copy this folder for your own course and edit it. These stay the same from term to term; the term and any per-term IDs are in term.json. See README.md.",
   "canvas": "https://canvas.asu.edu",
   "token_file": "~/.config/canvas/token",
   "course_label": "IEE 475",
@@ -22,9 +22,11 @@
   },
   "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "assignments": {
-    "_comment": "Assignments by name, as case-insensitive regular expressions matched against published assignment names (^ anchors the start; \\b ends a word; escape parentheses as \\(). Anywhere a pattern goes, a numeric assignment ID may go instead, and then no search is done. labs and project take every published, graded assignment that matches (or a list of IDs); each sample and each exam stage must match exactly one (exam stages only among New Quizzes). Samples may add \"rule\": \"extremes\" (see README.md). Group assignments are detected from Canvas.",
-    "labs": "^Lab \\d+ Report",
-    "project": "^Final Project:",
+    "_comment": "Assignments by name, as case-insensitive regular expressions matched against published assignment names (^ anchors the start; \\b ends a word; escape parentheses as \\(). Anywhere a pattern goes, a numeric assignment ID may go instead, and then no search is done. export maps each folder under Assessments/ to a pattern, and takes every published, graded assignment that matches (or a list of IDs); each sample and each exam stage must match exactly one (exam stages only among quizzes, classic or New). Samples may add \"rule\": \"extremes\" (see README.md). Group assignments are detected from Canvas.",
+    "export": {
+      "Labs": "^Lab \\d+ Report",
+      "Final Project": "^Final Project:"
+    },
     "samples": [
       {"label": "Homework B1", "name": "^Homework B1\\b", "rule": "extremes"},
       {"label": "Homework C2", "name": "^Homework C2\\b", "rule": "extremes"},

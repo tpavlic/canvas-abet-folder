@@ -8,10 +8,14 @@ the term. The search ignores any course ID or assignment IDs already in
 term.json (they may be last term's) and uses only the name patterns in
 course.json.
 
-    ./update_term_ids.py                         # show what the current term resolves to
-    ./update_term_ids.py --term "Spring 2027"    # the same for a new term
-    ./update_term_ids.py --term "Spring 2027" --write          # save it to term.json
-    ./update_term_ids.py --term "Spring 2027" --course-id 312345 --write
+    update_term_ids.py                         # show what the current term resolves to
+    update_term_ids.py --term "Spring 2027"    # the same for a new term
+    update_term_ids.py --term "Spring 2027" --write          # save it to term.json
+    update_term_ids.py --term "Spring 2027" --course-id 312345 --write
+    update_term_ids.py --course ~/Teaching/IEE380/abet ...   # another course's settings folder
+
+Like every script, it uses the settings folder named by --course, or else the
+current folder, and --write saves term.json there.
 
 Use --course-id when the course search cannot find the course by its label
 and term. A pattern that matches nothing, or more than it should, stops the
@@ -31,9 +35,12 @@ def main():
     ap.add_argument('--term', help='term name, e.g. "Spring 2027" (default: the term in term.json)')
     ap.add_argument('--course-id', type=int, help='Canvas course ID, if the search by name cannot find it')
     ap.add_argument('--write', action='store_true', help='save the result to term.json (default: only show it)')
+    ap.add_argument('--course', metavar='DIR', help='the course settings folder (default: the current folder)')
     args = ap.parse_args()
 
-    term = args.term or canvas.TERM_CFG['term']
+    term = args.term or canvas.TERM_CFG.get('term')
+    if not term:
+        raise SystemExit('No term yet: give one, for example --term "Fall 2026".')
     # Resolve afresh: ignore IDs already recorded in term.json.
     canvas.TERM = term
     # A course ID given here is the user's confirmation, so skip the term-name check on it.
@@ -44,12 +51,13 @@ def main():
 
     course = canvas.get(f'{canvas.HOST}/api/v1/courses/{canvas.course_id()}', 'include[]=term')
     names = {a['id']: a['name'] for a in canvas.assignments()}
-    labs, project = canvas.lab_assignments(), canvas.project_assignments()
+    folders = canvas.export_folders()
     samples, exams = canvas.sample_items(), canvas.exams()
 
+    print(f'Settings: {canvas.SETTINGS}')
     print(f'{term}: Canvas course {course["id"]} "{course["name"]}" [{(course.get("term") or {}).get("name")}]')
-    print('Labs:', *[f'  {i}  {names.get(i)}' for i in labs], sep='\n')
-    print('Project:', *[f'  {i}  {names.get(i)}' for i in project], sep='\n')
+    for folder, ids in folders.items():
+        print(f'Assessments/{folder}:', *[f'  {i}  {names.get(i)}' for i in ids], sep='\n')
     print('Samples:', *[f'  {label:38} {i}  {names.get(i)}  ({"group, " if g else ""}{rule})'
                         for label, i, g, rule in samples], sep='\n')
     print('Exams:', *[f'  {exam} stage {k + 1}: {i}  {names.get(i)}'
@@ -67,10 +75,8 @@ def main():
         'ids_for_term': term,
         'course_id': course['id'],
         'assignments': {
-            'labs': labs,
-            'labs_names': [names.get(i) for i in labs],
-            'project': project,
-            'project_names': [names.get(i) for i in project],
+            'export': folders,
+            'export_names': {folder: [names.get(i) for i in ids] for folder, ids in folders.items()},
             'samples': [{'label': label, 'id': i, 'canvas_name': names.get(i),
                          **({'rule': rules[label]} if rules.get(label) else {})}
                         for label, i, g, rule in samples],
@@ -78,7 +84,7 @@ def main():
             'exams_names': {exam: [names.get(i) for i in ids] for exam, ids in exams.items()},
         },
     }
-    path = os.path.join(canvas.HERE, 'term.json')
+    path = os.path.join(canvas.SETTINGS, 'term.json')
     if args.write:
         with open(path, 'w') as f:
             f.write(json.dumps(out, indent=2, ensure_ascii=False) + '\n')

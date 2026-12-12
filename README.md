@@ -4,13 +4,14 @@ Python scripts that build the course folder ABET program coordinators collect
 each term from a Canvas course: copies of every assessment with solutions, and
 High, Medium, and Low graded student samples with the instructor's feedback,
 as PDF, zipped together with the syllabus and the instructor's resume. They
-read from Canvas through its API, handle both classic quizzes and New
-Quizzes, and keep everything specific to a course or a term in two settings
-files, so they can be copied to another course as is.
+read from Canvas through its API and handle both classic quizzes and New
+Quizzes. Everything specific to a course or a term is in a settings folder
+of its own, one per course, so one copy of the scripts serves every course
+you teach.
 
 They were written for IEE 475 (Simulating Stochastic Systems) at Arizona
-State University in Fall 2026; the settings files here are IEE 475's and
-serve as a worked example. The source is at
+State University in Fall 2026; `examples/IEE475/` holds IEE 475's settings and
+its two-page ABET syllabus as a worked example. The source is at
 <https://github.com/tpavlic/canvas-abet-folder>.
 
 ## What it builds
@@ -30,8 +31,10 @@ IEE475_TedP_Fall2026/
 └── Resume/                       the instructor's CV (by hand)
 ```
 
-The folder layout and name follow what ASU's program coordinators asked for;
-change `folder` in `course.json` to match your own instructions.
+The top-level layout follows what ASU's program coordinators asked for. The
+folder's name and the folders under `Assessments/` for assignments and
+quizzes (`Labs`, `Final Project`, and `Interactive Canvas Activities` above)
+are IEE 475's and are set in `course.json`.
 
 ## Requirements
 
@@ -47,34 +50,62 @@ The scripts were developed on macOS. On another system, set `chrome` in
 ## Quick start
 
 New to these scripts? `GETTING_STARTED.md` walks through getting a Canvas
-token, describing your course in the settings, and a first test run. In short:
+token, setting up a course, and a first test run. In short:
 
 ```sh
+git clone https://github.com/tpavlic/canvas-abet-folder.git ~/canvas-abet-folder
+export PATH="$HOME/canvas-abet-folder:$PATH"     # add to ~/.zshrc to keep it
 # 1. Save your Canvas token, readable only by you (or set CANVAS_API_TOKEN).
 pbpaste > ~/.config/canvas/token && chmod 600 ~/.config/canvas/token
-# 2. Edit course.json for your course and set the term in term.json; then
-#    check what the settings find.
-./update_term_ids.py
-# 3. Build everything Canvas can provide, into a scratch folder first.
-ABET_ROOT=~/Desktop/ABET-test ./build_folder.py
+# 2. Make a settings folder for your course from the example, and edit
+#    course.json and term.json in it.
+cp -R ~/canvas-abet-folder/examples/IEE475 ~/Teaching/IEE380-abet
+cd ~/Teaching/IEE380-abet
+# 3. Check what the settings find, then build everything Canvas can provide,
+#    into a scratch folder first.
+update_term_ids.py
+ABET_ROOT=~/Desktop/ABET-test build_folder.py
 ```
+
+## Several courses
+
+Each course has its own settings folder holding its `course.json` and
+`term.json` (and, if you like, the source of its ABET syllabus). Every script
+uses the settings folder named by `--course`, or else the folder you run it
+from (`build_folder.py` says which at the start), so switching courses is a
+matter of which folder you name:
+
+```sh
+cd ~/Teaching/IEE380-abet && build_folder.py           # the course whose settings are here
+build_folder.py --course ~/Teaching/IEE475-abet        # or name one from anywhere
+exam_key.py Final --course ~/Teaching/IEE475-abet      # every script takes --course
+```
+
+Run anywhere else, a script stops and says how to make a settings folder; it
+never falls back to another course's settings. Keeping each settings folder
+with that course's own files (or in its repository) keeps its choices with the
+course. The folders built for different courses go side by side under the
+`root` in each `course.json` (default `~/Desktop/ABET`), each with its own
+caches in `work/<folder name>/`, so give each course its own `folder` name.
+`GETTING_STARTED.md` has a worked example with two courses.
 
 ## Usage
 
-`./build_folder.py` runs every step below in order and stops at the first
+`build_folder.py` runs every step below in order and stops at the first
 one that fails; resume with `--from <step>`. `--only` and `--skip` choose
 steps, and `--list` lists them. Before zipping, it checks that the parts
-added by hand are there.
+added by hand are there. The examples here assume the scripts' folder is on
+your `PATH`, as in the quick start; otherwise give each script's full path.
 
 | Step | Script | What it writes |
 | --- | --- | --- |
 | `check` | `abet_canvas.py` | nothing; shows the course and every assignment the settings find |
-| `assignments` | `export_assignments.py` | each lab and project assignment as posted, with its rubric |
+| `assignments` | `export_assignments.py` | each assignment chosen by `export`, as posted, with its rubric |
 | `quizzes` | `export_quizzes.py` | each quiz chosen by `quizzes` in `course.json`, with all alternates, answers, and feedback |
 | `keys` | `exam_key.py --all` | for each exam, the blank exam and one solution key |
 | `samples` | `make_samples.py` | High, Medium, and Low samples of each item under `samples` |
 | `exam-samples` | `exam_samples.py` | High, Medium, and Low exam samples |
-| `zip` | `make_zip.sh` | the zip beside the folder |
+| `zip` | `make_zip.py` | the zip beside the folder |
 
 The `keys` step writes `<Exam>_Exam.pdf` and one key per exam into
 `Assessments/Exams/`: `<Exam>_Exam_Solution_Key_with_Feedback.pdf` if any
@@ -83,16 +114,15 @@ replaces files of those names, so skip it where you would rather keep copies
 printed from Canvas (as IEE 475's Fall 2026 folder did).
 
 Each script also runs on its own, and its docstring describes its options;
-for example, `./exam_key.py Midterm --blank` builds one blank exam, and
-`./make_samples.py "Homework J2"` rebuilds one item's samples.
+each takes `--course` too. For example, `exam_key.py Midterm --blank`
+builds one blank exam, and `make_samples.py "Homework J2"` rebuilds one
+item's samples.
 
 Added by hand, before the zip:
 
 1. The two-page ABET syllabus in your coordinators' format.
-   IEE 475's, `IEE475_ABET_Syllabus.tex` in the
-   [GitHub repository](https://github.com/tpavlic/canvas-abet-folder), is an
-   example to adapt (build it with `lualatex` twice and copy the PDF to
-   `Syllabus/`). Its educational objectives repeat the course syllabus's
+   IEE 475's, `examples/IEE475/IEE475_ABET_Syllabus.tex`, is an example to
+   adapt (build it with `lualatex` twice and copy the PDF to `Syllabus/`). Its educational objectives repeat the course syllabus's
    learning outcomes word for word, because reviewers read both. Also add the
    full course syllabus and, if you have one, the semester schedule.
 2. Homework handouts and solutions, project guides, and slide decks
@@ -102,7 +132,8 @@ Added by hand, before the zip:
 
 ## Configuration
 
-`course.json` holds what stays the same from term to term:
+A course's settings folder holds two files. `course.json` holds what stays
+the same from term to term:
 
 - the Canvas site, the token file, the course label and title, and the
   instructor;
@@ -111,11 +142,14 @@ Added by hand, before the zip:
 - `exam_format`: how exams are described, the names of their stages, and
   which administrative exam questions to leave out of samples;
 - `exam_key_notice`: the copyright notice printed on exam keys;
-- `quizzes`: which quizzes to export (a `name` pattern, `skip` words, the
-  folder, and what to call them);
+- `quizzes`: which quizzes to export (a `name` pattern and `skip` words),
+  the folder under `Assessments/` they go in (`folder`, default `Quizzes`),
+  and what to call them (`kind`);
 - `assignments`, which assignments to use, named by pattern:
-  - `labs` and `project`: every published, graded assignment whose name
-    matches (IEE 475: `^Lab \d+ Report` and `^Final Project:`).
+  - `export`: one entry per folder under `Assessments/`, with a pattern; every
+    published, graded assignment whose name matches is exported there, with
+    its instructions and rubric (IEE 475: `"Labs": "^Lab \\d+ Report"` and
+    `"Final Project": "^Final Project:"`).
   - `samples`: one entry per item to sample, with a `label` (the folder
     name), a `name` pattern that must match exactly one published assignment,
     and an optional `rule` (see "How samples are chosen"). Whether an item is
@@ -140,14 +174,16 @@ what it found), and an `"assignments"` block to override any of
 `course.json`'s for one term.
 
 Set `ABET_ROOT` to write the folder somewhere else, for example for a test
-run. Caches are kept in `work/` beside the folder.
+run. Caches are kept in `work/<folder name>/` beside the folder.
 
 ## Each new term
 
+In the course's settings folder (or with `--course`):
+
 ```sh
-./update_term_ids.py --term "Spring 2027"           # check what it finds
-./update_term_ids.py --term "Spring 2027" --write   # record it in term.json
-./build_folder.py
+update_term_ids.py --term "Spring 2027"           # check what it finds
+update_term_ids.py --term "Spring 2027" --write   # record it in term.json
+build_folder.py
 ```
 
 `update_term_ids.py` searches afresh, ignoring IDs already in `term.json`,
@@ -246,4 +282,4 @@ token.
 
 ## License
 
-MIT; see `LICENSE`.
+Released under the [MIT License](LICENSE). Copyright © 2026 Theodore P. Pavlic.
