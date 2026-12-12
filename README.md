@@ -272,6 +272,39 @@ PDF/UA-2 files, with formulas typeset as math.
   variant as an answer; keys show the variable ranges, the formula, and three
   example variants, and samples show the student's own variant.
 
+## Limitations
+
+The scripts have been used on one course (IEE 475) at one school (Arizona
+State University's Canvas), on macOS. Known gaps, and cases not yet tested:
+
+- **New Quizzes item banks drawn at random.** A New Quiz item that draws
+  questions at random from an item bank is not handled: as far as we know, the
+  New Quizzes API does not list a bank's questions, so keys and blank exams
+  would leave those questions out. Exam samples are unaffected, since each
+  student's responses come from the quiz's report. Classic quizzes' question
+  groups and banks are handled (see above).
+- **Bank questions no student drew.** For a classic group linked to a
+  question bank, only the questions some student was given can be shown, and
+  none can be shown before anyone takes the quiz; the PDF says so.
+- **Some New Quizzes question types.** Keys and blank exams lay out choice,
+  multiple answer, true/false, matching, numeric, fill-in-the-blank, and essay
+  questions. Others (ordering, categorization, hot spot, formula, and file
+  upload) appear with their question text and a note that the answer format
+  is not shown, and exam samples show such responses as plain text.
+- **Classic-quiz exams** have been tested on graded classic quizzes standing
+  in for exams, not yet on a real classic-quiz exam.
+- **Uploaded files** other than documents, slides, spreadsheets, images, and
+  videos (simulation models, archives, code) are listed by name on a sample's
+  feedback page rather than included.
+- **Undocumented Canvas endpoints.** The document-viewer requests that render
+  submissions with SpeedGrader marks are not part of Canvas's documented API
+  and may change.
+- **Other systems.** Windows and Linux should work with `chrome` set in
+  `course.json`, but have not been tried.
+
+Reports of other cases, and fixes, are welcome as GitHub issues or pull
+requests.
+
 ## Privacy
 
 The scripts only read from Canvas, apart from the report requests above. The
