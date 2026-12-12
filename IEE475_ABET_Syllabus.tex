@@ -1,0 +1,88 @@
+\DocumentMetadata{lang=en-US, pdfversion=2.0, pdfstandard=ua-2, tagging=on}
+\documentclass[11pt]{article}
+% ABET syllabus requirements: 1-inch margins, Computer Modern at 11 pt or
+% larger, at most six lines of text per inch (11 pt on 13.6 pt is about 5.3).
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{fontspec}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={IEE 475 Simulating Stochastic Systems: ABET Course Syllabus},
+            pdfauthor={Theodore P. Pavlic}}
+\setlist{itemsep=0pt, parsep=0pt, topsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{plain}
+
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+    {7pt plus 2pt}{2pt}{\normalfont\bfseries}}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\quad}
+\makeatother
+
+\begin{document}
+
+{\large\bfseries IEE 475 Simulating Stochastic Systems\par}
+ABET Course Syllabus \,|\, Arizona State University, Ira A. Fulton Schools of Engineering
+
+\section{Course number and name}
+IEE 475 Simulating Stochastic Systems
+
+\section{Credits and contact hours}
+4 credit hours. Contact hours: each week, two 75-minute lectures and one 150-minute laboratory.
+
+\section{Instructor or course coordinator}
+Theodore (Ted) P. Pavlic, Ph.D., Associate Professor, School of Computing and Augmented Intelligence and School of Life Sciences
+
+\section{Textbook and instructional materials}
+\begin{itemize}[leftmargin=1.5em]
+    \item Required: Banks, J., Carson, J. S., II, Nelson, B. L., and Nicol, D. M., \emph{Discrete-Event System Simulation}, 5th ed., Prentice Hall, 2010. ISBN 9780136062127 (lectures).
+    \item Required: Kelton, W. D., Zupick, N. B., and Ivey, N. J., \emph{Simulation with Arena}, 7th ed., McGraw-Hill Education, 2024. ISBN 9781266275722 (laboratory).
+    \item Supplemental (free through the ASU Library): Altiok, T., and Melamed, B., \emph{Simulation Modeling and Analysis with Arena}, Academic Press, 2007.
+    \item Software and other: Arena simulation software (laboratory computers, FSE Cloud Classroom through Apporto, or the free Arena Student edition); NetLogo; Microsoft Excel or equivalent; web-based IEE 475 tools for input and output analysis; lecture slides, homework, laboratory handouts, and project guides on Canvas.
+\end{itemize}
+
+\section{Course information}
+\begin{enumerate}[label=\alph*., leftmargin=1.5em]
+    \item Catalog description: Analyzes stochastic systems using basic queuing networks and discrete event simulation. Basic network modeling, shared resources, routing, assembly logic.
+    \item Prerequisites: CSE 205 with C or better; IEE 385 with C or better.
+    \item Required, elective, or selected elective: Required for the BSE in Industrial Engineering; not required for the BSE in Engineering Management. The course also fulfills the ASU General Studies Quantitative Reasoning (QTRS) requirement.
+\end{enumerate}
+
+\section{Course goals}
+\begin{enumerate}[label=\alph*., leftmargin=1.5em]
+    \item Course educational objectives (the expected learning outcomes stated in the course syllabus). By completing this course, students will be able to:
+    \begin{itemize}[leftmargin=1.5em]
+        \item identify systems appropriate for analysis via simulation
+        \item build an executable simulation model in a selected high level language
+        \item determine input data requirements for a stochastic simulation model
+        \item interpret output data and make statistical statements on performance
+        \item communicate results effectively via written reports and presentations
+    \end{itemize}
+
+    \item Student outcomes explicitly addressed by the course:\par\smallskip
+    \tagpdfsetup{table/header-rows={1}}%
+    \begin{tabular}{@{}c>{\raggedright\arraybackslash}p{3.9in}>{\raggedright\arraybackslash}p{1.15in}@{}}
+        \textbf{SO} & \textbf{ABET Criterion 3 student outcome} & \textbf{Status}\\
+        \hline
+        6 & An ability to develop and conduct appropriate experimentation, analyze and interpret data, and use engineering judgment to draw conclusions. & Assessed (Homework J2)\\
+    \end{tabular}
+\end{enumerate}
+
+\section{Brief list of topics to be covered}
+\begin{itemize}[leftmargin=1.5em]
+    \item Introduction to simulation modeling; types of simulation and their motivations
+    \item Discrete event system (DES) simulation fundamentals and hand simulation
+    \item Monte Carlo simulation and agent-based modeling (NetLogo)
+    \item Probabilistic modeling for simulation
+    \item Random-number and random-variate generation
+    \item Input modeling: data collection, distribution fitting, model selection, and goodness of fit
+    \item Verification and validation of simulation models
+    \item Estimation of absolute and relative performance from terminating and steady-state simulations
+    \item Variance-reduction techniques
+    \item DES simulation applications
+    \item Arena laboratory sequence: model building; schedules, failures, and transfers; detailed modeling and visualization; the Input Analyzer; output analysis; sequences, batching, and simulation optimization
+    \item Term project: input modeling, simulation, and analysis of a real system amenable to stochastic simulation, with a written report and an oral presentation
+\end{itemize}
+
+\end{document}

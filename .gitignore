@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Built output and caches hold student data; never commit them.
+work/
+*.pdf
+*.zip
+# exam_key.py --tex
+FinalExamKey.tex
+# LaTeX build files from the example syllabus
+*.aux
+*.log
+*.out

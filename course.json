@@ -1,0 +1,47 @@
+{
+  "_comment": "Settings for this course that stay the same from term to term. Per-term IDs are in term.json. See README.md.",
+  "canvas": "https://canvas.asu.edu",
+  "token_file": "~/.config/canvas/token",
+  "course_label": "IEE 475",
+  "course_title": "Simulating Stochastic Systems",
+  "instructor": "Theodore P. Pavlic",
+  "root": "~/Desktop/ABET",
+  "folder": "IEE475_TedP_{termtag}",
+  "exam_format": {
+    "stages": ["Stage 1 (individual)", "Stage 2 (collaborative)"],
+    "description": "The exam is a two-stage exam given in Canvas New Quizzes. Stage 1 is completed individually and counts for 80% of the exam grade; Stage 2 repeats the same questions, is completed collaboratively, and counts for 20%, so students revisit every question with peers.",
+    "admin_titles": ["Compliance", "TwoStage", "Attendance", "Honor Pledge", "Estimate of Score", "Group Names", "Project Proposal"],
+    "admin_note": "Administrative items (proctoring compliance, attendance, honor pledge, score estimate) are omitted."
+  },
+  "exam_key_notice": "Copyright © {year} {instructor}. All rights reserved. The content of this exam is protected and may not be shared, uploaded, sold, or distributed.",
+  "quizzes": {
+    "folder": "Interactive Canvas Activities",
+    "kind": "Interactive Canvas Activity",
+    "name": "^ICA",
+    "skip": ["PRACTICE"]
+  },
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "assignments": {
+    "_comment": "Assignments by name, as case-insensitive regular expressions matched against published assignment names (^ anchors the start; \\b ends a word; escape parentheses as \\(). Anywhere a pattern goes, a numeric assignment ID may go instead, and then no search is done. labs and project take every published, graded assignment that matches (or a list of IDs); each sample and each exam stage must match exactly one (exam stages only among New Quizzes). Samples may add \"rule\": \"extremes\" (see README.md). Group assignments are detected from Canvas.",
+    "labs": "^Lab \\d+ Report",
+    "project": "^Final Project:",
+    "samples": [
+      {"label": "Homework B1", "name": "^Homework B1\\b", "rule": "extremes"},
+      {"label": "Homework C2", "name": "^Homework C2\\b", "rule": "extremes"},
+      {"label": "Homework D2", "name": "^Homework D2\\b", "rule": "extremes"},
+      {"label": "Homework H", "name": "^Homework H\\b", "rule": "extremes"},
+      {"label": "Homework J2", "name": "^Homework J2\\b", "rule": "extremes"},
+      {"label": "Lab 1 Report", "name": "^Lab 1 Report"},
+      {"label": "Lab 4 Report", "name": "^Lab 4 Report"},
+      {"label": "Lab 5 Report", "name": "^Lab 5 Report"},
+      {"label": "Lab 6 Report", "name": "^Lab 6 Report"},
+      {"label": "Final Project Input Modeling Report", "name": "^Final Project: Input Modeling Report"},
+      {"label": "Final Project Report", "name": "^Final Project: Report"},
+      {"label": "Final Project Oral Presentation", "name": "^Final Project: Oral Presentation Video"}
+    ],
+    "exams": {
+      "Midterm": ["^Midterm Exam: Stage 1\\b", "^Midterm Exam: Stage 2\\b"],
+      "Final": ["^Final Exam \\(Stage 1\\)", "^Final Exam \\(Stage 2\\)"]
+    }
+  }
+}
